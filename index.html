@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سحايب ديرتي | حسابات السائقين</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1456bb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <div class="eyebrow">مطاعم ومطابخ</div>
+    <h1>سحايب ديرتي</h1>
+    <p>نظام صرف الأصناف وحسابات السائقين</p>
+  </div>
+  <div class="top-actions">
+    <button id="backupBtn" class="btn secondary" type="button">نسخة احتياطية</button>
+    <label class="btn secondary file-label">استعادة نسخة
+      <input id="restoreInput" type="file" accept="application/json,.json">
+    </label>
+    <button id="adminPinBtn" class="btn secondary" type="button">رمز الإدارة</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-page="dashboard" type="button">الرئيسية</button>
+  <button class="tab" data-page="newInvoice" type="button">فاتورة صرف جديدة</button>
+  <button class="tab" data-page="drivers" type="button">السائقون</button>
+  <button class="tab" data-page="items" type="button">الأصناف والأسعار</button>
+  <button class="tab" data-page="reports" type="button">كشف الحساب والتقارير</button>
+  <button class="tab" data-page="archive" type="button">أرشيف الفواتير</button>
+</nav>
+
+<main>
+<section id="page-dashboard" class="page active">
+  <div class="welcome panel">
+    <div>
+      <h2>لوحة متابعة العمل</h2>
+      <p>كل فواتير الصرف محفوظة على هذا الجهاز في المتصفح. خذ نسخة احتياطية دوريًا.</p>
+    </div>
+    <button class="btn primary" data-go="newInvoice" type="button">＋ إنشاء فاتورة صرف</button>
+  </div>
+  <div class="stats">
+    <article class="stat"><span>السائقون النشطون</span><strong id="statDrivers">0</strong></article>
+    <article class="stat"><span>فواتير اليوم</span><strong id="statInvoices">0</strong></article>
+    <article class="stat"><span>إجمالي الكميات اليوم</span><strong id="statQty">0</strong></article>
+    <article class="stat"><span>قيمة صرف اليوم</span><strong id="statTotal">0 ر.س</strong></article>
+  </div>
+  <div class="panel">
+    <div class="section-head">
+      <h2>فواتير اليوم</h2>
+      <button class="btn danger" id="resetDayBtn" type="button">إنهاء يوم العمل / أرشفة اليوم</button>
+    </div>
+    <p class="muted">الأرشفة تنقل فواتير اليوم إلى الأرشيف ولا تحذفها.</p>
+    <div id="todayInvoices" class="table-wrap"></div>
+  </div>
+</section>
+
+<section id="page-newInvoice" class="page">
+  <div class="invoice-workspace">
+    <div class="invoice-side panel">
+      <div class="invoice-side-title">
+        <h2 id="invoiceFormTitle">فاتورة صرف جديدة</h2>
+        <span>بيانات عملية الصرف</span>
+      </div>
+      <input type="hidden" id="editInvoiceId">
+      <div class="invoice-fields">
+        <label>اسم السائق
+          <select id="invoiceDriver"></select>
+        </label>
+        <label>تاريخ الفاتورة
+          <input type="date" id="invoiceDate">
+        </label>
+        <label>ملاحظات (اختياري)
+          <input type="text" id="invoiceNotes" placeholder="ملاحظة على الفاتورة">
+        </label>
+      </div>
+      <div class="invoice-lines-heading"><h3>تفاصيل الفاتورة</h3></div>
+      <div class="table-wrap invoice-table-wrap">
+        <table>
+          <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>حذف</th></tr></thead>
+          <tbody id="invoiceLines"></tbody>
+        </table>
+      </div>
+      <div class="invoice-total"><span>إجمالي الفاتورة</span><strong id="invoiceTotal">0.00 ر.س</strong></div>
+      <div class="invoice-buttons">
+        <button id="saveInvoiceBtn" class="btn primary" type="button">💾 حفظ الفاتورة وطباعتها</button>
+        <button id="cancelEditBtn" class="btn secondary hidden" type="button">إلغاء التعديل</button>
+        <button id="clearInvoiceBtn" class="btn secondary" type="button">🗑 تفريغ النموذج</button>
+      </div>
+    </div>
+    <div class="items-side panel">
+      <div class="items-heading">
+        <div><h2>قائمة الأصناف</h2><p>اختر الأصناف لإضافتها إلى الفاتورة</p></div>
+        <span class="items-icon">☷</span>
+      </div>
+      <input type="search" id="itemSearch" class="search-input" placeholder="🔍 بحث في الأصناف">
+      <div id="itemPicker" class="item-picker"></div>
+    </div>
+  </div>
+</section>
+
+<section id="page-drivers" class="page">
+  <div class="panel">
+    <h2>إدارة السائقين</h2>
+    <form id="driverForm" class="inline-form">
+      <input type="hidden" id="driverId">
+      <label>اسم السائق<input id="driverName" required placeholder="اسم السائق"></label>
+      <label>رقم الجوال (اختياري)<input id="driverPhone" inputmode="tel" placeholder="05xxxxxxxx"></label>
+      <button class="btn primary" type="submit" id="driverSaveBtn">إضافة سائق</button>
+      <button class="btn secondary hidden" type="button" id="driverCancelBtn">إلغاء</button>
+    </form>
+    <div id="driversTable" class="table-wrap"></div>
+  </div>
+</section>
+
+<section id="page-items" class="page">
+  <div class="panel">
+    <h2>إدارة الأصناف والأسعار</h2>
+    <form id="itemForm" class="inline-form">
+      <input type="hidden" id="itemId">
+      <label>اسم الصنف<input id="itemName" required placeholder="مثال: وجبة دجاج شواية"></label>
+      <label>سعر الوحدة (ريال)<input id="itemPrice" required type="number" min="0" step="0.01" placeholder="0.00"></label>
+      <button class="btn primary" type="submit" id="itemSaveBtn">إضافة صنف</button>
+      <button class="btn secondary hidden" type="button" id="itemCancelBtn">إلغاء</button>
+    </form>
+    <div id="itemsTable" class="table-wrap"></div>
+  </div>
+</section>
+
+<section id="page-reports" class="page">
+  <div class="panel">
+    <h2>كشف حساب السائق / التقرير الموحد</h2>
+    <div class="form-grid report-filters">
+      <label>نوع التقرير
+        <select id="reportType">
+          <option value="driver">سائق محدد</option>
+          <option value="all">جميع السائقين</option>
+        </select>
+      </label>
+      <label id="reportDriverWrap">السائق<select id="reportDriver"></select></label>
+      <label>من تاريخ<input type="date" id="reportFrom"></label>
+      <label>إلى تاريخ<input type="date" id="reportTo"></label>
+      <div class="filter-actions">
+        <button class="btn primary" id="showReportBtn" type="button">عرض التقرير</button>
+        <button class="btn secondary" id="printReportBtn" type="button">طباعة 80 مم</button>
+      </div>
+    </div>
+    <div id="reportOutput"></div>
+  </div>
+</section>
+
+<section id="page-archive" class="page">
+  <div class="panel">
+    <div class="section-head">
+      <h2>أرشيف الفواتير</h2>
+      <button id="clearArchiveBtn" class="btn danger" type="button">حذف الأرشيف القديم</button>
+    </div>
+    <div class="form-grid">
+      <label>بحث باسم السائق أو رقم الفاتورة<input id="archiveSearch" placeholder="اكتب اسم السائق أو الرقم"></label>
+      <label>التاريخ<input type="date" id="archiveDate"></label>
+    </div>
+    <div id="archiveTable" class="table-wrap"></div>
+  </div>
+</section>
+</main>
+
+<div id="toast" class="toast"></div>
+<div id="printArea" class="print-area"></div>
+
+<script src="app.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      const registration = await navigator.serviceWorker.register("./sw.js");
+      // فحص التحديثات بهدوء؛ التفعيل عند الفتح التالي حتى لا تضيع مسودة فاتورة
+      setInterval(() => registration.update().catch(() => {}), 30 * 60 * 1000);
+    } catch (error) {
+      console.error("تعذّر تسجيل خدمة التطبيق:", error);
+    }
+  });
+}
+</script>
+</body>
+</html>
